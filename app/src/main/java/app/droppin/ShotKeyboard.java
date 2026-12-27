@@ -4,6 +4,7 @@ import android.content.*;
 import android.graphics.Bitmap;
 import android.inputmethodservice.InputMethodService;
 import android.net.Uri;
+import android.os.SystemClock;
 import android.text.InputType;
 import android.util.Size;
 import android.view.*;
@@ -13,8 +14,10 @@ import java.util.function.Consumer;
 import static app.droppin.Ui.*;
 
 public class ShotKeyboard extends InputMethodService {
-    // Android also reports failure when a slow chat accepts the image after about two seconds.
-    private static final String UNCONFIRMED = "The chat didn’t confirm the image. If it doesn’t appear, use + → Photos.";
+    // Android stops waiting for the app's answer after two seconds, though the image may still arrive.
+    private static final int NO_ANSWER_MS = 1900;
+    private static final String REFUSED = "This app refused the image. Use + → Photos.",
+            NO_ANSWER = "The app didn’t answer in time. Check your draft. If the image isn’t there, use + → Photos.";
     private ImageView preview;
     private TextView status;
     private Button insert;
@@ -69,7 +72,7 @@ public class ShotKeyboard extends InputMethodService {
         String problem = target != null && !target.equals(editor.packageName)
                 ? "The chat changed. Tap its message box and try again."
                 : problem(editor,item.getDescription().getMimeType(0));
-        if (problem == null && !commit(ic,item)) problem = UNCONFIRMED;
+        if (problem == null) problem = commit(ic,item);
         done.accept(problem);
     }
     static String problem(EditorInfo editor,String mime) {
@@ -83,10 +86,13 @@ public class ShotKeyboard extends InputMethodService {
             if (type != null && ClipDescription.compareMimeTypes(mime,type)) return true;
         return false;
     }
-    private static boolean commit(InputConnection ic,InputContentInfo item) {
+    // Returns null once the app takes the image, or a message explaining the failure.
+    private static String commit(InputConnection ic,InputContentInfo item) {
+        long start = SystemClock.uptimeMillis();
         try {
-            return ic.commitContent(item,InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION,null);
-        } catch (RuntimeException e) { return false; }
+            if (ic.commitContent(item,InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION,null)) return null;
+        } catch (RuntimeException e) { return REFUSED; }
+        return SystemClock.uptimeMillis()-start < NO_ANSWER_MS ? REFUSED : NO_ANSWER;
     }
 
     public boolean onEvaluateFullscreenMode() { return false; }
@@ -191,11 +197,12 @@ public class ShotKeyboard extends InputMethodService {
         InputConnection ic = getCurrentInputConnection();
         EditorInfo editor = getCurrentInputEditorInfo();
         if (ic == null || editor == null || password(editor.inputType) || image == null) return;
-        if (commit(ic,image)) {
+        String problem = commit(ic,image);
+        if (problem == null) {
             disable("Check for the attachment in your chat.");
             back();
         } else {
-            disable(UNCONFIRMED);
+            disable(problem);
         }
     }
     private void back() {
