@@ -6,17 +6,17 @@ import android.content.*;
 import android.graphics.PixelFormat;
 import android.net.Uri;
 import android.os.*;
-import android.text.InputType;
+
 import android.view.*;
 import android.view.accessibility.AccessibilityEvent;
-import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
 import static app.droppin.Ui.*;
 
 public class Tab extends AccessibilityService {
     static boolean running;
     private ImageButton icon;
-    private boolean busy;
+    
     private WindowManager windows;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
@@ -38,11 +38,29 @@ public class Tab extends AccessibilityService {
         icon.setImageResource(R.drawable.pin);
         icon.setBackground(shape(this,INK,19));
         icon.setClipToOutline(true);
-        icon.setContentDescription("Paste latest screenshot. Hold to turn off.");
-        icon.setOnClickListener(v -> paste());
+        icon.setContentDescription("Choose keyboard. Hold and drag for screenshot.");
+        icon.setOnClickListener(v -> {
+            if (!locked()) getSystemService(InputMethodManager.class).showInputMethodPicker();
+        });
         icon.setOnLongClickListener(v -> {
-            toast("DropPin turned off");
-            disableSelf();
+            if (locked() || !Main.allowed(this)) return true;
+            new Thread(() -> {
+                ClipData data = null;
+                try {
+                    Uri u = Latest.find(getContentResolver());
+                    if (u != null) data = ClipData.newUri(getContentResolver(),"Screenshot",u);
+                } catch (RuntimeException ignored) {}
+                final ClipData clip = data;
+                ui.post(() -> {
+                    if (locked() || icon != v || !v.isPressed()) return;
+                    if (clip == null) { toast("No saved screenshot found"); return; }
+                    try {
+                        if (v.startDragAndDrop(clip,new View.DragShadowBuilder(v),null,
+                                View.DRAG_FLAG_GLOBAL | View.DRAG_FLAG_GLOBAL_URI_READ)) return;
+                    } catch (RuntimeException ignored) {}
+                    toast("Use the keyboard switcher instead");
+                });
+            }).start();
             return true;
         });
         icon.setOnTouchListener(new View.OnTouchListener() {
@@ -76,52 +94,6 @@ public class Tab extends AccessibilityService {
         running=true;
     }
     private boolean locked() { return getSystemService(KeyguardManager.class).isKeyguardLocked(); }
-    private void paste() {
-        if (busy || locked()) return;
-        if (!Main.allowed(this)) { toast("Open DropPin and allow all photos"); return; }
-        InputMethod input = getInputMethod();
-        EditorInfo target = input == null ? null : input.getCurrentInputEditorInfo();
-        if (target != null && password(target.inputType)) { toast("Password field. Paste skipped."); return; }
-        busy=true;
-        icon.setAlpha(0.5f);
-        new Thread(() -> {
-            try {
-                Uri image = Latest.find(getContentResolver());
-                ClipData clip = image == null ? null : ClipData.newUri(getContentResolver(),"Screenshot",image);
-                ui.post(() -> deliver(target,clip));
-            } catch (RuntimeException e) {
-                ui.post(() -> { if (icon != null) { reset(); toast("Couldn’t read screenshots. Check photo access."); } });
-            }
-        }).start();
-    }
-    static boolean password(int type) {
-        int kind=type & InputType.TYPE_MASK_CLASS, v=type & InputType.TYPE_MASK_VARIATION;
-        return (kind == InputType.TYPE_CLASS_NUMBER && v == InputType.TYPE_NUMBER_VARIATION_PASSWORD)
-            || (kind == InputType.TYPE_CLASS_TEXT && (v == InputType.TYPE_TEXT_VARIATION_PASSWORD
-            || v == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD || v == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD));
-    }
-    private void deliver(EditorInfo target,ClipData clip) {
-        if (icon == null) return;
-        reset();
-        if (locked()) return;
-        if (clip == null) { toast("No saved screenshot found. Wait a moment and retry."); return; }
-        PersistableBundle extras = new PersistableBundle();
-        extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE,true);
-        clip.getDescription().setExtras(extras);
-        try {
-            getSystemService(ClipboardManager.class).setPrimaryClip(clip);
-        } catch (RuntimeException e) { toast("Couldn’t copy screenshot"); return; }
-        InputMethod input = getInputMethod();
-        if (target != null && input != null && input.getCurrentInputEditorInfo() == target
-                && input.getCurrentInputConnection() != null && !password(target.inputType)) {
-            try {
-                input.getCurrentInputConnection().performContextMenuAction(android.R.id.paste);
-                return;
-            } catch (RuntimeException ignored) {}
-        }
-        toast("Screenshot copied. Tap the chat box and paste.");
-    }
-    private void reset() { busy=false; icon.setAlpha(1f); }
     private void toast(String text) { Toast.makeText(this,text,Toast.LENGTH_SHORT).show(); }
     public void onDestroy() {
         running=false;

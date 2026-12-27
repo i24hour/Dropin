@@ -1,17 +1,15 @@
-# DropPin 2 · Android 13 and newer
+# DropPin 3 for Android 13+
 
-Install as an update to DropPin 1. Open DropPin and grant full photo access. In Android Accessibility settings choose DropPin under Downloaded apps or Installed apps. Android may restrict this for sideloaded APKs. Review the system warning before enabling. The old display-over-apps permission is no longer used.
+Install over version 2. Open DropPin, grant all photos and enable the DropPin keyboard. Leave Gboard enabled. Open the desired chat field and use the keyboard selector in Android’s navigation bar or the optional floating button. Select DropPin. Confirm the screenshot and tap Insert image. DropPin requests a return to the previous keyboard after a positive commitContent result. Use Back to typing or the Android keyboard switcher to return manually.
 
-Take a screenshot and let it finish saving. Focus a message field, then tap the small green floating image button. Drag to move, hold to disable. Verify the attachment before sending. If the field ignores Paste, try the keyboard clipboard or the chat’s image picker. DropPin cannot confirm a paste succeeded. It never sends messages.
+The floating shortcut requires Accessibility. This version removes the accessibility input method flag and needs no Accessibility service for keyboard insertion. Disable the service in Settings if you only want the keyboard. Holding the floating button until the drag shadow appears lets you drag the latest matching screenshot without preview. Some devices restrict the picker shortcut or drag and drop.
 
-## Access and limitations
+## Privacy and compatibility
 
-The accessibility service creates a non-focusable overlay and uses the Android 13 accessibility input method alongside your regular keyboard. Input access is powerful and can expose typed information. DropPin checks editor metadata, requests Paste, and does not request the window hierarchy, read chat text or log keystrokes. It has no internet permission. Disable it from Accessibility settings at any time.
+Keyboards have sensitive access to the active editor. This keyboard checks editor metadata and MIME support and does not request surrounding text. Full photo access permits reading the entire library. DropPin searches MediaStore for screenshot-like filenames and folders, which may miss or misidentify a file. Check the preview before insertion. The app uses an image URI with temporary read access. It has no network permission, clipboard access code or Send action. Receiving apps determine whether and how to process images. A positive response does not guarantee a visible attachment. If needed, use the chat’s + menu and Photos.
 
-Full image permission exposes the whole photo library. On tap the app queries Android MediaStore for the most recently added saved image matching common screenshot folder or filename prefixes. Unrecognized names, imports and unfinished saves may produce an older or incorrect result. The image URI replaces clipboard contents and can be accessed by apps with clipboard access. No separate copy is stored. Version 2 replaces the previous drag and share workflow.
+## Testing
 
-## Verification
+Run python3 tests/lookup.py for SQLite fixture checks. Build with JDK 17, SDK 35 and ./gradlew assembleDebug. The test APK uses SDK 35 command line tools and the previous local signing key. Your local key may differ.
 
-Run python3 tests/lookup.py for SQLite selection tests. Build with JDK 17 and SDK 35 using ./gradlew assembleDebug. The provided APK uses SDK 35 command-line build tools with the original test signing key. A local build with a different key requires removing the existing installation.
-
-On a device, check permission denial, moving and disabling the tab, pasting two successive distinct screenshots, opening the keyboard with no field focused, and pasting into an editor without image support. Confirm the draft remains unsent.
+On device, take a screenshot, copy a test phrase, then use the DropPin keyboard in the intended chat. Verify the image appears, the draft is unsent, the previous keyboard returns and Paste still inserts the phrase. Try an unsupported field, denied photo permission, and a second screenshot using preview refresh. System or keyboard screenshot-copy settings may separately modify your clipboard.

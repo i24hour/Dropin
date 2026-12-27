@@ -13,7 +13,7 @@ import android.widget.*;
 import static app.droppin.Ui.*;
 
 public class Main extends Activity {
-    private Button photos, service;
+    private Button photos, service, keyboard;
     private TextView status;
     static boolean allowed(Context c) {
         return c.checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED;
@@ -44,8 +44,8 @@ public class Main extends Activity {
         TextView brand = line(page,"DropPin",19,true);
         brand.setCompoundDrawablesWithIntrinsicBounds(app.droppin.R.drawable.pin,0,0,0);
         brand.setCompoundDrawablePadding(dp(this,12));
-        line(page,"Paste your latest\nscreenshot",32,true);
-        line(page,"Take a screenshot, tap the chat box, then tap the floating photo icon. Check the attachment before sending.",17,false);
+        line(page,"Insert your latest\nscreenshot",32,true);
+        line(page,"In your chat, open the keyboard switcher and choose DropPin. Check the preview, then tap Insert image. Your clipboard stays untouched.",17,false);
         status = line(page,"",15,true);
         photos = button(this,"",MINT,INK,() -> {
             if (allowed(this) || (getPreferences(0).getBoolean("asked",false)
@@ -58,11 +58,14 @@ public class Main extends Activity {
             }
         });
         page.addView(photos,-1,dp(this,52));
-        line(page,"Choose full photo access so new screenshots are visible. DropPin looks for screenshot names and folders only when you tap. It replaces your clipboard.",15,false);
+        line(page,"Full access lets DropPin find new screenshots by name or folder. Photos stay on your device until you share them.",15,false);
+        keyboard = button(this,"",MINT,INK,() -> startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
+        page.addView(keyboard,-1,dp(this,52));
+        line(page,"Enable DropPin alongside Gboard. A keyboard can access typed text. DropPin checks field type and image support without reading your messages. It tries to return to the previous keyboard after insertion.",15,false);
         service = button(this,"",INK,MINT,() -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         page.addView(service,-1,dp(this,52));
-        line(page,"Under Downloaded apps, select DropPin. Accessibility lets the tab request Paste. It can expose typed content. DropPin checks editor details without reading messages or pressing Send.",15,false);
-        line(page,"Move the tab by dragging it. Hold to turn it off. If paste fails, try your keyboard’s clipboard or attach the screenshot from Photos.",15,false);
+        line(page,"Optional shortcut via Accessibility. Tap the green tab to choose a keyboard, or hold until the drag starts and drop the latest screenshot. Turn off DropPin in Accessibility to remove the tab.",15,false);
+        line(page,"If the app doesn’t accept images from keyboards, use its attachment menu. Check the draft before sending.",15,false);
     }
     protected void onResume() {
         super.onResume();
@@ -74,11 +77,13 @@ public class Main extends Activity {
     }
     private void refresh() {
         boolean ready = allowed(this);
+        boolean enabled = false;
+        for (android.view.inputmethod.InputMethodInfo info : getSystemService(android.view.inputmethod.InputMethodManager.class).getEnabledInputMethodList())
+            if (getPackageName().equals(info.getPackageName())) enabled = true;
         status.setText(!ready ? "Step 1 of 2   ·   Allow all photos" :
-                Tab.running ? "Ready   ·   Open your chat" : "Step 2 of 2   ·   Enable DropPin");
+                enabled ? "Ready   ·   Switch keyboards in your chat" : "Step 2 of 2   ·   Enable the keyboard");
         photos.setText(ready ? "Manage photo access" : "Allow photo access");
-        service.setText(Tab.running ? "Manage floating tab" : "Enable floating tab");
-        service.setEnabled(ready || Tab.running);
-        service.setAlpha(service.isEnabled() ? 1f : 0.5f);
+        keyboard.setText(enabled ? "Manage keyboards" : "Enable DropPin keyboard");
+        service.setText(Tab.running ? "Manage floating tab" : "Optional floating tab");
     }
 }

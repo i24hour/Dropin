@@ -1,3 +1,1 @@
-<resources>
-    <string name="disclosure">Displays a movable photo tab. On tap, DropPin replaces the clipboard with the latest screenshot and requests Paste in the active editor. Input access can expose typed content. DropPin checks editor details only, does not read your messages, and never presses Send.</string>
-</resources>
+<resources><string name="disclosure">Optional floating shortcut. Tap to open the keyboard picker or hold and drag the latest screenshot. This shortcut does not inspect the screen or access typed text.</string></resources>
