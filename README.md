@@ -1,8 +1,18 @@
 # DropPin
 
-DropPin is an Android 13+ prototype for inserting the latest saved screenshot into a chat without changing the text clipboard.
+## What we’re building
 
-**Current status — 3.1.** The image keyboard shows a preview and asks the active editor to accept the image. The floating button opens a keyboard chooser. One-tap attachment while Gboard stays active remains an open goal. ChatGPT attachment support and the 3.1 picker fix still need device testing.
+DropPin is an Android 13+ prototype that aims to let you **tap a small floating button to attach your latest screenshot to the chat you’re already in.**
+
+Imagine you’re asking ChatGPT about an error. You copy the error message, take a screenshot, and return to the conversation. With Gboard still open, you tap DropPin once. The screenshot should appear in your draft, ready for review. You can still paste the error message and decide when to send.
+
+We started with drag and drop between apps. The goal evolved into a shortcut that finds the latest saved screenshot automatically, so you can skip the gallery, Share menu, and keyboard switch. It should work in ChatGPT and other compatible chat apps while leaving normal text copy and paste alone.
+
+## What version 3.1 does today
+
+**One-tap attachment with Gboard still open remains unfinished.** The floating button requests Android’s keyboard chooser. You select DropPin, check the screenshot preview, and tap **Insert image**. DropPin asks the chat app to accept the image without writing to the clipboard. It then tries to switch back to your previous keyboard.
+
+The receiving app decides whether to accept the image. We haven’t verified the 3.1 chooser fix or successful attachment in ChatGPT on a device.
 
 ## Try it
 
