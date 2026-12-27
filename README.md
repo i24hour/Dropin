@@ -30,6 +30,7 @@ You can still select the DropPin keyboard yourself to see a preview before you t
 
 - **“This box doesn’t accept images from keyboards.”** The app doesn't support this kind of insertion. Use its attachment menu and choose Photos.
 - **“Couldn’t reach the message box.”** Tap the message box so the cursor is in it, then tap DropPin again.
+- **“The chat didn’t confirm the image.”** A slow chat may still add it, so wait a moment and check the draft before trying again.
 - **The wrong screenshot was added.** Wait for the image to finish saving and check full photo access. Filename and folder conventions vary by device.
 
 See the [device test plan](docs/DEVICE-TESTS.md) for checks with a copied text phrase, denied permissions and multiple screenshots.

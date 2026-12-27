@@ -13,6 +13,8 @@ import java.util.function.Consumer;
 import static app.droppin.Ui.*;
 
 public class ShotKeyboard extends InputMethodService {
+    // Android also reports failure when a slow chat accepts the image after about two seconds.
+    private static final String UNCONFIRMED = "The chat didn’t confirm the image. If it doesn’t appear, use + → Photos.";
     private ImageView preview;
     private TextView status;
     private Button insert;
@@ -67,7 +69,7 @@ public class ShotKeyboard extends InputMethodService {
         String problem = target != null && !target.equals(editor.packageName)
                 ? "The chat changed. Tap its message box and try again."
                 : problem(editor,item.getDescription().getMimeType(0));
-        if (problem == null && !commit(ic,item)) problem = "The chat refused the image. Use + → Photos.";
+        if (problem == null && !commit(ic,item)) problem = UNCONFIRMED;
         done.accept(problem);
     }
     static String problem(EditorInfo editor,String mime) {
@@ -193,7 +195,7 @@ public class ShotKeyboard extends InputMethodService {
             disable("Check for the attachment in your chat.");
             back();
         } else {
-            disable("Image request failed. Use + → Photos in the chat.");
+            disable(UNCONFIRMED);
         }
     }
     private void back() {

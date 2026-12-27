@@ -25,6 +25,6 @@ Check that the latest screenshot appears in the draft, nothing is sent, Gboard r
 
 ## Results
 
-Android 14 emulator, AOSP keyboard and the test chat: every row passed, and so did holding the button to drag. The emulator ran without hardware acceleration. An earlier 5 second limit expired in some runs because the emulator was overloaded, so DropPin now waits 10 seconds when a message box is active. With that limit, one tap attached the screenshot in 9 of 9 runs. The emulator's timing says nothing about a real phone.
+Android 14 emulator, AOSP keyboard and the test chat: every row passed, and so did holding the button to drag. The emulator ran without hardware acceleration. An earlier 5 second limit expired in some runs because the emulator was overloaded, so DropPin now waits 10 seconds when a message box is active. With that limit, one tap attached the screenshot in 11 of 12 runs. The other run timed out while the screen was being recorded, showed the message and restored the usual keyboard. In some recorded runs the image arrived after Android's two second reply limit, so DropPin reported it as unconfirmed. The emulator's timing says nothing about a real phone.
 
 Still to test on a phone: ChatGPT, Claude, browser chats, Gboard, and manufacturer variants such as One UI.
