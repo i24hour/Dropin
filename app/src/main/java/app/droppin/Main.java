@@ -1,110 +1,84 @@
 package app.droppin;
 
-import android.app.*;
+import android.Manifest;
+import android.app.Activity;
 import android.content.*;
+import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.*;
 import android.provider.Settings;
+import android.view.*;
 import android.widget.*;
 import static app.droppin.Ui.*;
 
 public class Main extends Activity {
-    private LinearLayout page;
-    private Button primary;
+    private Button photos, service;
     private TextView status;
-    private Uri pending;
-    private boolean busy, active;
-
-    public void onCreate(Bundle state) {
+    static boolean allowed(Context c) {
+        return c.checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED;
+    }
+    private TextView line(LinearLayout parent, String text, int size, boolean bold) {
+        TextView v = new TextView(this);
+        v.setText(text);
+        v.setTextSize(size);
+        v.setTextColor(INK);
+        if (bold) v.setTypeface(Typeface.DEFAULT_BOLD);
+        v.setLineSpacing(dp(this,2),1);
+        v.setPadding(0,dp(this,8),0,dp(this,12));
+        parent.addView(v);
+        return v;
+    }
+    protected void onCreate(Bundle state) {
         super.onCreate(state);
-        if (state != null) pending = state.getParcelable("pending");
-        else if (Intent.ACTION_SEND.equals(getIntent().getAction())) {
-            Object value = getIntent().getParcelableExtra(Intent.EXTRA_STREAM);
-            if (value instanceof Uri) pending = (Uri)value;
-        }
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(PAPER);
         scroll.setFitsSystemWindows(true);
-        page = new LinearLayout(this);
+        LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(this,24);
+        int pad = dp(this,22);
         page.setPadding(pad,pad,pad,pad);
         scroll.addView(page);
         setContentView(scroll);
-        line("◩   DropPin", 21, true);
-        line("Drag a photo\ninto another app", 34, true);
-        line("Pick a photo here or tap Share → DropPin on a screenshot.", 17, false);
-        primary = button(this,"Choose image",MINT,INK,this::choose);
-        page.addView(primary,-1,dp(this,58));
-        status = line("",15,false);
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(pad,0,pad,0);
-        card.setBackground(shape(this,0xffe4eee5,22));
-        page.addView(card);
-        page = card;
-        line("Using the floating photo",19,true);
-        line("1    Open the destination app.\n\n2    Hold the photo, drag it to the message box and release.\n\n3    If the drop fails, tap Share and choose a compatible app.",16,false);
-        line("The photo floats for 10 minutes. Tap × to dismiss it sooner.",14,false);
-    }
-    TextView line(String text,int size,boolean bold) {
-        TextView t = new TextView(this);
-        t.setText(text);
-        t.setTextSize(size);
-        t.setTextColor(INK);
-        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setPadding(0,dp(this,12),0,dp(this,16));
-        page.addView(t);
-        return t;
-    }
-    protected void onSaveInstanceState(Bundle b) {
-        super.onSaveInstanceState(b);
-        b.putParcelable("pending",pending);
+        TextView brand = line(page,"DropPin",19,true);
+        brand.setCompoundDrawablesWithIntrinsicBounds(app.droppin.R.drawable.pin,0,0,0);
+        brand.setCompoundDrawablePadding(dp(this,12));
+        line(page,"Paste your latest\nscreenshot",32,true);
+        line(page,"Take a screenshot, tap the chat box, then tap the floating photo icon. Check the attachment before sending.",17,false);
+        status = line(page,"",15,true);
+        photos = button(this,"",MINT,INK,() -> {
+            if (allowed(this) || (getPreferences(0).getBoolean("asked",false)
+                    && !shouldShowRequestPermissionRationale(Manifest.permission.READ_MEDIA_IMAGES))) {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));
+            } else {
+                getPreferences(0).edit().putBoolean("asked",true).apply();
+                requestPermissions(new String[]{Manifest.permission.READ_MEDIA_IMAGES,
+                    Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED},10);
+            }
+        });
+        page.addView(photos,-1,dp(this,52));
+        line(page,"Choose full photo access so new screenshots are visible. DropPin looks for screenshot names and folders only when you tap. It replaces your clipboard.",15,false);
+        service = button(this,"",INK,MINT,() -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        page.addView(service,-1,dp(this,52));
+        line(page,"Under Downloaded apps, select DropPin. Accessibility lets the tab request Paste. It can expose typed content. DropPin checks editor details without reading messages or pressing Send.",15,false);
+        line(page,"Move the tab by dragging it. Hold to turn it off. If paste fails, try your keyboard’s clipboard or attach the screenshot from Photos.",15,false);
     }
     protected void onResume() {
         super.onResume();
-        active = true;
-        boolean enabled = Settings.canDrawOverlays(this);
-        primary.setText(enabled ? "Choose image" : "Allow floating photos");
-        status.setText(enabled ? "Only the image you select is accessed." :
-                "In Settings, select DropPin and allow display over other apps. Then come back here.");
-        if (enabled && pending != null && !busy) {
-            busy = true;
-            primary.setEnabled(false);
-            status.setText("Preparing photo…");
-            Uri source = pending;
-            new Thread(() -> {
-                try {
-                    Uri image = Images.importImage(this,source);
-                    runOnUiThread(() -> {
-                        if (!active) { busy = false; primary.setEnabled(true); return; }
-                        try {
-                            startForegroundService(new Intent(this,Shelf.class).setData(image));
-                            finish();
-                        } catch (RuntimeException e) { failure(); }
-                    });
-                } catch (Exception e) { runOnUiThread(this::failure); }
-            }).start();
-        }
+        refresh();
     }
-    protected void onPause() { active = false; super.onPause(); }
-    private void failure() {
-        pending = null;
-        primary.setEnabled(true);
-        busy = false;
-        status.setText("Couldn’t pin this photo. Check permissions or try a PNG or JPEG under 50 MB.");
+    public void onRequestPermissionsResult(int code,String[] p,int[] result) {
+        super.onRequestPermissionsResult(code,p,result);
+        refresh();
     }
-    void choose() {
-        try {
-            if (!Settings.canDrawOverlays(this))
-                startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName())));
-            else startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*")
-                    .addCategory(Intent.CATEGORY_OPENABLE),1);
-        } catch (ActivityNotFoundException e) { status.setText("This device doesn’t support that action."); }
-    }
-    protected void onActivityResult(int code,int result,Intent data) {
-        super.onActivityResult(code,result,data);
-        if (code == 1 && result == RESULT_OK && data != null) pending = data.getData();
+    private void refresh() {
+        boolean ready = allowed(this);
+        status.setText(!ready ? "Step 1 of 2   ·   Allow all photos" :
+                Tab.running ? "Ready   ·   Open your chat" : "Step 2 of 2   ·   Enable DropPin");
+        photos.setText(ready ? "Manage photo access" : "Allow photo access");
+        service.setText(Tab.running ? "Manage floating tab" : "Enable floating tab");
+        service.setEnabled(ready || Tab.running);
+        service.setAlpha(service.isEnabled() ? 1f : 0.5f);
     }
 }

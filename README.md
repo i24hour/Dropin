@@ -1,18 +1,17 @@
-# DropPin for Android 8+
+# DropPin 2 · Android 13 and newer
 
-Open DropPin and allow display over other apps in Settings. On some devices, locate DropPin in the list first. Return and choose an image, or share a screenshot to DropPin from Android's screenshot preview or gallery. The system screenshot preview itself is controlled by Android.
+Install as an update to DropPin 1. Open DropPin and grant full photo access. In Android Accessibility settings choose DropPin under Downloaded apps or Installed apps. Android may restrict this for sideloaded APKs. Review the system warning before enabling. The old display-over-apps permission is no longer used.
 
-## Device checks
+Take a screenshot and let it finish saving. Focus a message field, then tap the small green floating image button. Drag to move, hold to disable. Verify the attachment before sending. If the field ignores Paste, try the keyboard clipboard or the chat’s image picker. DropPin cannot confirm a paste succeeded. It never sends messages.
 
-1. Deny overlay permission and confirm that the app still explains setup. Grant permission and choose a photo.
-2. Open a destination app. Slide the Move handle to uncover the composer. Hold the image until its drag shadow appears and drop it. Verify the attachment preview before sending. Some screens hide overlays and some apps ignore image drops.
-3. Cancel a drag and try Share. Choose a destination that accepts images. The destination may open a new conversation.
-4. Test a second image and verify it replaces the first. Check dismissal with × and after ten minutes.
+## Access and limitations
 
-## Privacy
+The accessibility service creates a non-focusable overlay and uses the Android 13 accessibility input method alongside your regular keyboard. Input access is powerful and can expose typed information. DropPin checks editor metadata, requests Paste, and does not request the window hierarchy, read chat text or log keystrokes. It has no internet permission. Disable it from Accessibility settings at any time.
 
-One image at a time, up to 50 MiB. No network permission or automatic screenshot monitoring. A private cached copy remains available for recipients after dismissal. Files older than 24 hours are removed on the next import. Clear app cache in Settings to remove copies sooner. The app grants temporary read access for sharing and drag and drop.
+Full image permission exposes the whole photo library. On tap the app queries Android MediaStore for the most recently added saved image matching common screenshot folder or filename prefixes. Unrecognized names, imports and unfinished saves may produce an older or incorrect result. The image URI replaces clipboard contents and can be accessed by apps with clipboard access. No separate copy is stored. Version 2 replaces the previous drag and share workflow.
 
-## Build
+## Verification
 
-Use Android Studio with SDK 35 and JDK 17, or set ANDROID_HOME and run ./gradlew assembleDebug. The supplied test APK was built directly with SDK 35 build tools and a local test key. A rebuild with a different signing key requires uninstalling the previous APK first.
+Run python3 tests/lookup.py for SQLite selection tests. Build with JDK 17 and SDK 35 using ./gradlew assembleDebug. The provided APK uses SDK 35 command-line build tools with the original test signing key. A local build with a different key requires removing the existing installation.
+
+On a device, check permission denial, moving and disabling the tab, pasting two successive distinct screenshots, opening the keyboard with no field focused, and pasting into an editor without image support. Confirm the draft remains unsent.

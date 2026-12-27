@@ -1,0 +1,3 @@
+<resources>
+    <string name="disclosure">Displays a movable photo tab. On tap, DropPin replaces the clipboard with the latest screenshot and requests Paste in the active editor. Input access can expose typed content. DropPin checks editor details only, does not read your messages, and never presses Send.</string>
+</resources>
