@@ -4,6 +4,7 @@ import android.content.*;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.MediaStore.Images.Media;
+import android.view.inputmethod.InputContentInfo;
 
 final class Latest {
     // Only search likely screenshot folders and file prefixes. Never fall back to any photo.
@@ -26,5 +27,10 @@ final class Latest {
                 "date_added DESC, _id DESC")) {
             return c != null && c.moveToFirst() ? ContentUris.withAppendedId(base,c.getLong(0)) : null;
         }
+    }
+    static InputContentInfo content(ContentResolver resolver,Uri image) {
+        String mime = image == null ? null : resolver.getType(image);
+        if (mime == null || !mime.startsWith("image/")) return null;
+        return new InputContentInfo(image,new ClipDescription("Screenshot",new String[]{mime}),null);
     }
 }
