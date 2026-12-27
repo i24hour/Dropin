@@ -9,7 +9,6 @@ import android.os.*;
 
 import android.view.*;
 import android.view.accessibility.AccessibilityEvent;
-import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
 import static app.droppin.Ui.*;
 
@@ -40,7 +39,10 @@ public class Tab extends AccessibilityService {
         icon.setClipToOutline(true);
         icon.setContentDescription("Choose keyboard. Hold and drag for screenshot.");
         icon.setOnClickListener(v -> {
-            if (!locked()) getSystemService(InputMethodManager.class).showInputMethodPicker();
+            if (locked()) return;
+            try {
+                startActivity(new Intent(this,Picker.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (RuntimeException e) { toast("Choose DropPin with the system keyboard icon"); }
         });
         icon.setOnLongClickListener(v -> {
             if (locked() || !Main.allowed(this)) return true;
