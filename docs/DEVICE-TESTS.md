@@ -29,7 +29,7 @@ Check that the latest screenshot appears in the draft, nothing is sent, Gboard r
 
 Android 14 emulator, AOSP keyboard and the test chat: every row passed, and so did holding the button to drag. The emulator ran without hardware acceleration. An earlier 5 second limit expired in some runs because the emulator was overloaded, so DropPin now waits 10 seconds when a message box is active. With that limit, one tap attached the screenshot in 11 of 12 runs. The other run timed out while the screen was being recorded, showed the message and restored the usual keyboard. In some recorded runs the image arrived after Android's two second reply limit, so DropPin reported it as unconfirmed. The emulator's timing says nothing about a real phone.
 
-The Compose rows were added for 4.1. The insertion code took the image into the accepting box in 6 of 6 runs.
+The Compose rows were added for 4.1. The insertion code took the image into the accepting box in 6 of 6 runs. The refusal message appeared as expected. In some Compose runs the usual keyboard was selected again but stayed hidden until the box was tapped. It returned by itself on the real phone below.
 
 On a real phone, version 4.0 reported an unconfirmed image in one chat app. Its message did not separate a refusal from a slow answer.
 
