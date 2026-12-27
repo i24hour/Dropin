@@ -9,6 +9,7 @@ import android.util.Size;
 import android.view.*;
 import android.view.inputmethod.*;
 import android.widget.*;
+import java.util.function.Consumer;
 import static app.droppin.Ui.*;
 
 public class ShotKeyboard extends InputMethodService {
@@ -17,7 +18,74 @@ public class ShotKeyboard extends InputMethodService {
     private Button insert;
     private InputContentInfo image;
     private int generation;
-    private boolean active;
+    private boolean active, oneTap;
+
+    // One-tap state, shared with the Tab service. Main thread only.
+    private static ShotKeyboard live;
+    private static InputContentInfo queued;
+    private static String queuedPackage;
+    private static Consumer<String> reply;
+
+    // Reports null once the editor accepts the image, or a message explaining the failure.
+    static void attach(InputContentInfo item,String targetPackage,Consumer<String> done) {
+        queued = item;
+        queuedPackage = targetPackage;
+        reply = done;
+        if (live != null) live.deliver();
+    }
+    static void cancel() {
+        queued = null;
+        queuedPackage = null;
+        reply = null;
+        if (live != null) live.oneTap = false;
+    }
+    // Unlike switching by id, this also restores the previous keyboard's language.
+    static boolean restorePrevious() { return live != null && live.switchToPreviousInputMethod(); }
+
+    public void onCreate() {
+        super.onCreate();
+        live = this;
+    }
+    public void onDestroy() {
+        if (live == this) live = null;
+        super.onDestroy();
+    }
+    public void onStartInput(EditorInfo info,boolean restarting) {
+        super.onStartInput(info,restarting);
+        if (queued != null) deliver();
+    }
+    private void deliver() {
+        InputConnection ic = getCurrentInputConnection();
+        EditorInfo editor = getCurrentInputEditorInfo();
+        // Keep waiting: the editor may connect later, and Tab enforces the timeout.
+        if (queued == null || ic == null || editor == null) return;
+        InputContentInfo item = queued;
+        Consumer<String> done = reply;
+        String target = queuedPackage;
+        cancel();
+        oneTap = true;
+        String problem = target != null && !target.equals(editor.packageName)
+                ? "The chat changed. Tap its message box and try again."
+                : problem(editor,item.getDescription().getMimeType(0));
+        if (problem == null && !commit(ic,item)) problem = "The chat refused the image. Use + → Photos.";
+        done.accept(problem);
+    }
+    static String problem(EditorInfo editor,String mime) {
+        if (password(editor.inputType)) return "Password field. Nothing was inserted.";
+        if (supports(editor,mime)) return null;
+        return editor.inputType == InputType.TYPE_NULL ? "Tap the message box first, then tap DropPin."
+                : "This box doesn’t accept images from keyboards. Use + → Photos.";
+    }
+    private static boolean supports(EditorInfo editor,String mime) {
+        if (editor.contentMimeTypes != null) for (String type : editor.contentMimeTypes)
+            if (type != null && ClipDescription.compareMimeTypes(mime,type)) return true;
+        return false;
+    }
+    private static boolean commit(InputConnection ic,InputContentInfo item) {
+        try {
+            return ic.commitContent(item,InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION,null);
+        } catch (RuntimeException e) { return false; }
+    }
 
     public boolean onEvaluateFullscreenMode() { return false; }
 
@@ -50,7 +118,7 @@ public class ShotKeyboard extends InputMethodService {
         root.addView(actions);
         ((LinearLayout.LayoutParams)actions.getLayoutParams()).topMargin = gap;
         disable("Loading screenshot…");
-        if (active) refresh();
+        if (active) show();
         return root;
     }
 
@@ -64,7 +132,11 @@ public class ShotKeyboard extends InputMethodService {
     public void onStartInputView(EditorInfo info,boolean restarting) {
         super.onStartInputView(info,restarting);
         active = true;
-        if (preview != null) refresh();
+        if (preview != null) show();
+    }
+    private void show() {
+        if (oneTap || queued != null) disable("Attaching screenshot…");
+        else refresh();
     }
     public void onFinishInputView(boolean finishing) {
         active = false;
@@ -90,17 +162,14 @@ public class ShotKeyboard extends InputMethodService {
                 ContentResolver r = getContentResolver();
                 Uri u = Latest.find(r);
                 if (u == null) throw new java.io.IOException();
-                String mime = r.getType(u);
-                if (mime == null || !mime.startsWith("image/")) throw new java.io.IOException();
+                InputContentInfo item = Latest.content(r,u);
+                if (item == null) throw new java.io.IOException();
+                String mime = item.getDescription().getMimeType(0);
                 Bitmap thumb = r.loadThumbnail(u,new Size(320,420),null);
-                InputContentInfo item = new InputContentInfo(u,new ClipDescription("Screenshot",new String[]{mime}),null);
                 new android.os.Handler(getMainLooper()).post(() -> {
                     if (token != generation || !active || editor != getCurrentInputEditorInfo()) return;
                     preview.setImageBitmap(thumb);
-                    boolean supported = false;
-                    if (editor.contentMimeTypes != null) for (String type : editor.contentMimeTypes)
-                        if (type != null && ClipDescription.compareMimeTypes(mime,type)) supported=true;
-                    if (!supported) {
+                    if (!supports(editor,mime)) {
                         disable("This field doesn’t advertise support for this image. Use + → Photos in the chat.");
                         return;
                     }
@@ -120,11 +189,7 @@ public class ShotKeyboard extends InputMethodService {
         InputConnection ic = getCurrentInputConnection();
         EditorInfo editor = getCurrentInputEditorInfo();
         if (ic == null || editor == null || password(editor.inputType) || image == null) return;
-        boolean accepted = false;
-        try {
-            accepted = ic.commitContent(image,InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION,null);
-        } catch (RuntimeException ignored) {}
-        if (accepted) {
+        if (commit(ic,image)) {
             disable("Check for the attachment in your chat.");
             back();
         } else {

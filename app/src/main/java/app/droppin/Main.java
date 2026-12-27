@@ -13,7 +13,7 @@ import android.widget.*;
 import static app.droppin.Ui.*;
 
 public class Main extends Activity {
-    private Button photos, service, keyboard;
+    private Button photos, service;
     private TextView status;
     static boolean allowed(Context c) {
         return c.checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED;
@@ -44,8 +44,8 @@ public class Main extends Activity {
         TextView brand = line(page,"DropPin",19,true);
         brand.setCompoundDrawablesWithIntrinsicBounds(app.droppin.R.drawable.pin,0,0,0);
         brand.setCompoundDrawablePadding(dp(this,12));
-        line(page,"Insert your latest\nscreenshot",32,true);
-        line(page,"In your chat, open the keyboard switcher and choose DropPin. Check the preview, then tap Insert image. Your clipboard stays untouched.",17,false);
+        line(page,"Screenshot to chat\nin one tap",32,true);
+        line(page,"Take a screenshot, open your chat, tap its message box, then tap the floating DropPin button. You check the draft and press Send. Your clipboard stays untouched.",17,false);
         status = line(page,"",15,true);
         photos = button(this,"",MINT,INK,() -> {
             if (allowed(this) || (getPreferences(0).getBoolean("asked",false)
@@ -59,13 +59,13 @@ public class Main extends Activity {
         });
         page.addView(photos,-1,dp(this,52));
         line(page,"Full access lets DropPin find new screenshots by name or folder. Photos stay on your device until you share them.",15,false);
-        keyboard = button(this,"",MINT,INK,() -> startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
-        page.addView(keyboard,-1,dp(this,52));
-        line(page,"Enable DropPin alongside Gboard. A keyboard can access typed text. DropPin checks field type and image support without reading your messages. It tries to return to the previous keyboard after insertion.",15,false);
-        service = button(this,"",INK,MINT,() -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        service = button(this,"",MINT,INK,() -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         page.addView(service,-1,dp(this,52));
-        line(page,"Optional shortcut via Accessibility. Tap the green tab to choose a keyboard, or hold until the drag starts and drop the latest screenshot. Turn off DropPin in Accessibility to remove the tab.",15,false);
-        line(page,"If the app doesn’t accept images from keyboards, use its attachment menu. Check the draft before sending.",15,false);
+        line(page,"Turn on DropPin in Accessibility. It switches to its own keyboard for a moment to insert the image, then switches back. It does not read your messages. Drag the button to move it, or hold it to drag the screenshot into an app.",15,false);
+        line(page,"Android says “Restricted setting”? Open App info below, tap ⋮ at the top right, choose Allow restricted settings, then try again.",15,false);
+        page.addView(button(this,"App info",INK,MINT,() -> startActivity(
+                new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())))),-1,dp(this,52));
+        line(page,"Some message boxes refuse images from keyboards. DropPin tells you when that happens. Use the chat’s + button instead.",15,false);
     }
     protected void onResume() {
         super.onResume();
@@ -77,13 +77,9 @@ public class Main extends Activity {
     }
     private void refresh() {
         boolean ready = allowed(this);
-        boolean enabled = false;
-        for (android.view.inputmethod.InputMethodInfo info : getSystemService(android.view.inputmethod.InputMethodManager.class).getEnabledInputMethodList())
-            if (getPackageName().equals(info.getPackageName())) enabled = true;
         status.setText(!ready ? "Step 1 of 2   ·   Allow all photos" :
-                enabled ? "Ready   ·   Switch keyboards in your chat" : "Step 2 of 2   ·   Enable the keyboard");
+                Tab.running ? "Ready   ·   Tap the button in your chat" : "Step 2 of 2   ·   Turn on the floating button");
         photos.setText(ready ? "Manage photo access" : "Allow photo access");
-        keyboard.setText(enabled ? "Manage keyboards" : "Enable DropPin keyboard");
-        service.setText(Tab.running ? "Manage floating tab" : "Optional floating tab");
+        service.setText(Tab.running ? "Manage floating button" : "Turn on floating button");
     }
 }

@@ -1,19 +1,30 @@
-# DropPin 3.1 for Android 13+
+# DropPin 4.0 device tests
 
-Install over version 2 or 3.0. Open DropPin, grant all photos and enable the DropPin keyboard. Leave Gboard enabled. Open the desired chat field and use the keyboard selector in Android’s navigation bar or the optional floating button. Select DropPin. Confirm the screenshot and tap Insert image. DropPin requests a return to the previous keyboard after a positive commitContent result. Use Back to typing or the Android keyboard switcher to return manually.
+## Setup
 
-The floating shortcut requires Accessibility. This version removes the accessibility input method flag and needs no Accessibility service for keyboard insertion. Disable the service in Settings if you only want the keyboard. Holding the floating button until the drag shadow appears lets you drag the latest matching screenshot without preview. Some devices restrict the picker shortcut or drag and drop.
+Uninstall version 3.1 or earlier. Install DropPin 4.0 and, if you want a known-good target, the test chat from `tests/chat`. Allow all photos and turn on DropPin in Accessibility. Keep Gboard as your keyboard.
 
-## Privacy and compatibility
+## One tap
 
-Keyboards have sensitive access to the active editor. This keyboard checks editor metadata and MIME support and does not request surrounding text. Full photo access permits reading the entire library. DropPin searches MediaStore for screenshot-like filenames and folders, which may miss or misidentify a file. Check the preview before insertion. The app uses an image URI with temporary read access. It has no network permission, clipboard access code or Send action. Receiving apps determine whether and how to process images. A positive response does not guarantee a visible attachment. If needed, use the chat’s + menu and Photos.
+1. Copy a text phrase.
+2. Take a screenshot and wait for it to save.
+3. Tap a message box so Gboard opens, then tap the floating button once.
 
-## Testing
+Check that the latest screenshot appears in the draft, nothing is sent, Gboard returns in the same language, and Paste still inserts the phrase. System or keyboard screenshot-copy settings may separately change your clipboard.
 
-Run python3 tests/lookup.py for SQLite fixture checks. Build with JDK 17, SDK 35 and ./gradlew assembleDebug. The test APK uses SDK 35 command line tools and the previous local signing key. Your local key may differ.
+| Situation | Expected |
+| --- | --- |
+| Box accepts images | Screenshot attached, usual keyboard returns |
+| Second, newer screenshot | The newer one is attached |
+| Text-only box | Message explains the box doesn't accept images, keyboard does not change |
+| Password box | Message says nothing was inserted |
+| No box selected | Message asks you to tap the message box |
+| Photo access denied | DropPin opens so you can allow it |
+| DropPin already the active keyboard | Screenshot attached, DropPin stays active |
+| DropPin keyboard, Insert image | Screenshot attached, previous keyboard returns |
 
-On device, take a screenshot, copy a test phrase, then use the DropPin keyboard in the intended chat. Verify the image appears, the draft is unsent, the previous keyboard returns and Paste still inserts the phrase. Try an unsupported field, denied photo permission, and a second screenshot using preview refresh. System or keyboard screenshot-copy settings may separately modify your clipboard.
+## Results
 
-### 3.1 shortcut check
+Android 14 emulator, AOSP keyboard and the test chat: every row passed, and so did holding the button to drag. The emulator ran without hardware acceleration. An earlier 5 second limit expired in some runs because the emulator was overloaded, so DropPin now waits 10 seconds when a message box is active. With that limit, one tap attached the screenshot in 6 of 6 runs. The emulator's timing says nothing about a real phone.
 
-With Gboard active, tap the tab. A separate focused dialog requests the keyboard list. If DropPin is disabled, the dialog offers keyboard settings. Dismissing the picker should return to the existing chat. Tap the composer again if needed. On devices where the list stays closed, use Return to chat and the system keyboard icon. This change addresses picker invocation only. Test editor compatibility separately by selecting DropPin via the system selector.
+Still to test on a phone: ChatGPT, Claude, browser chats, Gboard, and manufacturer variants such as One UI.

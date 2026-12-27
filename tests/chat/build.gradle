@@ -1,0 +1,12 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+    namespace 'app.droppin.testchat'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'app.droppin.testchat'
+        minSdk 33
+        targetSdk 35
+        versionCode 1
+        versionName '1'
+    }
+}
